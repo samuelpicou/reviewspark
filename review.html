@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leave a Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #1a6b47;
+    --green-mid: #2e9e6b;
+    --green-light: #e8f5ee;
+    --amber: #f5a623;
+    --amber-light: #fff8ec;
+    --red: #e63946;
+    --text: #1a1a1a;
+    --muted: #6b7280;
+    --surface: #ffffff;
+    --bg: #f4f7f5;
+  }
+
+  html, body {
+    min-height: 100vh;
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: 24px;
+    padding: 2.5rem 2rem;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 4px 40px rgba(0,0,0,0.08);
+    animation: rise 0.4s ease;
+  }
+
+  @keyframes rise { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+
+  .logo-mark {
+    width: 64px; height: 64px;
+    background: var(--green-light);
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.25rem;
+    font-size: 30px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 8px;
+    line-height: 1.2;
+  }
+
+  .subtitle {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 2rem;
+  }
+
+  /* Stars */
+  .stars {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 1rem;
+  }
+
+  .star {
+    font-size: 44px;
+    cursor: pointer;
+    transition: transform 0.15s, filter 0.15s;
+    filter: grayscale(1) opacity(0.3);
+    user-select: none;
+    line-height: 1;
+  }
+  .star:hover, .star.lit { filter: none; transform: scale(1.15); }
+  .star.lit { animation: pop 0.2s ease; }
+  @keyframes pop { 0%{transform:scale(1.15)} 50%{transform:scale(1.28)} 100%{transform:scale(1.15)} }
+
+  .star-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    min-height: 20px;
+    margin-bottom: 1.5rem;
+    transition: color 0.15s;
+  }
+
+  .btn {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    border: none;
+    border-radius: 14px;
+    padding: 14px 32px;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.18s;
+    display: none;
+  }
+  .btn-google {
+    background: var(--green);
+    color: #fff;
+  }
+  .btn-google:hover { background: #0f3d27; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(26,107,71,0.3); }
+
+  .btn-feedback {
+    background: var(--amber-light);
+    color: #92670a;
+  }
+  .btn-feedback:hover { background: #ffe8b0; }
+
+  /* Feedback form */
+  .feedback-form { display: none; margin-top: 1.5rem; text-align: left; }
+  .feedback-form label { font-size: 13px; font-weight: 500; color: var(--muted); display: block; margin-bottom: 6px; }
+  .feedback-form textarea {
+    width: 100%; border: 1.5px solid #e5e7eb; border-radius: 12px;
+    padding: 12px; font-family: 'DM Sans', sans-serif; font-size: 14px;
+    resize: vertical; min-height: 90px; outline: none; color: var(--text);
+    transition: border 0.15s;
+  }
+  .feedback-form textarea:focus { border-color: var(--green-mid); }
+  .btn-submit {
+    margin-top: 10px;
+    background: var(--text); color: #fff;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px;
+    border: none; border-radius: 12px; padding: 12px 24px; cursor: pointer;
+    width: 100%; transition: all 0.15s;
+  }
+  .btn-submit:hover { background: #374151; }
+
+  /* Success state */
+  .success { display: none; }
+  .success .check {
+    width: 72px; height: 72px; background: var(--green-light);
+    border-radius: 50%; margin: 0 auto 1rem;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    animation: bounce 0.5s ease;
+  }
+  @keyframes bounce { 0%{transform:scale(0)} 60%{transform:scale(1.15)} 100%{transform:scale(1)} }
+  .success h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+  .success p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  /* Low rating thank-you */
+  .thankyou { display: none; padding-top: 0.5rem; }
+  .thankyou .icon { font-size: 48px; margin-bottom: 1rem; }
+  .thankyou h2 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+  .thankyou p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  .powered {
+    margin-top: 2rem;
+    font-size: 12px;
+    color: #d1d5db;
+  }
+  .powered span { color: var(--green-mid); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="card" id="main-card">
+
+  <!-- Rating screen -->
+  <div id="rating-screen">
+    <div class="logo-mark">⭐</div>
+    <h1 id="page-title">How was your experience?</h1>
+    <p class="subtitle" id="page-subtitle">Your honest feedback helps us improve and helps others find great service.</p>
+
+    <div class="stars" id="star-row">
+      <span class="star" data-val="1">★</span>
+      <span class="star" data-val="2">★</span>
+      <span class="star" data-val="3">★</span>
+      <span class="star" data-val="4">★</span>
+      <span class="star" data-val="5">★</span>
+    </div>
+    <div class="star-label" id="star-label">Tap a star to rate</div>
+
+    <button class="btn btn-google" id="btn-google" onclick="submitRating(5, true)">
+      ⭐ Post to Google — takes 30 seconds!
+    </button>
+
+    <button class="btn btn-feedback" id="btn-feedback" onclick="showFeedback()">
+      Share your feedback with us
+    </button>
+
+    <div class="feedback-form" id="feedback-form">
+      <label>What could we do better?</label>
+      <textarea id="feedback-text" placeholder="Tell us what happened — we read every message..."></textarea>
+      <button class="btn-submit" onclick="submitFeedback()">Send feedback</button>
+    </div>
+  </div>
+
+  <!-- 5-star success -->
+  <div class="success" id="success-screen">
+    <div class="check">✓</div>
+    <h2>Thank you so much! 🎉</h2>
+    <p>We're redirecting you to Google now. Your review makes a huge difference to our small business!</p>
+  </div>
+
+  <!-- Low rating thank-you -->
+  <div class="thankyou" id="thankyou-screen">
+    <div class="icon">🙏</div>
+    <h2>Thank you for your honesty</h2>
+    <p>We really appreciate you taking the time to share. We'll review your feedback and work hard to make it right. We hope to see you again soon!</p>
+  </div>
+
+  <div class="powered">Powered by <span>ReviewSpark</span></div>
+</div>
+
+<script>
+  const trackId = location.pathname.split('/').pop();
+  let selectedRating = 0;
+
+  const labels = ['', 'Poor experience', 'Not great', 'It was okay', 'Pretty good!', 'Amazing! Love it! ⭐'];
+  const stars  = document.querySelectorAll('.star');
+
+  stars.forEach(s => {
+    s.addEventListener('mouseenter', () => hover(+s.dataset.val));
+    s.addEventListener('mouseleave', () => hover(selectedRating));
+    s.addEventListener('click',      () => select(+s.dataset.val));
+  });
+
+  function hover(val) {
+    stars.forEach(s => s.classList.toggle('lit', +s.dataset.val <= val));
+    document.getElementById('star-label').textContent = val ? labels[val] : 'Tap a star to rate';
+  }
+
+  function select(val) {
+    selectedRating = val;
+    hover(val);
+    document.getElementById('star-label').style.color = val === 5 ? '#1a6b47' : '#f5a623';
+
+    const btnGoogle   = document.getElementById('btn-google');
+    const btnFeedback = document.getElementById('btn-feedback');
+
+    if (val === 5) {
+      btnGoogle.style.display   = 'block';
+      btnFeedback.style.display = 'none';
+      document.getElementById('feedback-form').style.display = 'none';
+    } else {
+      btnGoogle.style.display   = 'none';
+      btnFeedback.style.display = 'block';
+    }
+  }
+
+  async function submitRating(rating, redirect) {
+    try {
+      const res  = await fetch(`/api/review/${trackId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating })
+      });
+      const data = await res.json();
+
+      document.getElementById('rating-screen').style.display = 'none';
+      document.getElementById('success-screen').style.display = 'block';
+
+      if (data.redirect) {
+        setTimeout(() => { window.location.href = data.redirect; }, 1800);
+      }
+    } catch {
+      // Still redirect even on fetch error
+      document.getElementById('rating-screen').style.display = 'none';
+      document.getElementById('success-screen').style.display = 'block';
+    }
+  }
+
+  function showFeedback() {
+    document.getElementById('feedback-form').style.display = 'block';
+    document.getElementById('btn-feedback').style.display  = 'none';
+  }
+
+  async function submitFeedback() {
+    await submitRating(selectedRating, false);
+    document.getElementById('success-screen').style.display  = 'none';
+    document.getElementById('thankyou-screen').style.display = 'block';
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReviewSpark</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brand: #1a6b47; --brand-mid: #2e9e6b; --brand-light: #e8f5ee;
+    --amber: #f5a623; --amber-light: #fff8ec;
+    --red: #e63946;
+    --text: #111827; --muted: #6b7280;
+    --surface: #ffffff; --surface2: #f9fafb; --bg: #f4f7f5;
+    --border: #e5e7eb;
+    --r: 12px; --r-sm: 8px;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* LAYOUT */
+  .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    background: var(--brand); padding: 24px 16px;
+    display: flex; flex-direction: column; gap: 4px;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; color: #fff; margin-bottom: 24px; padding: 0 8px; letter-spacing: -0.5px; }
+  .logo span { color: #f5a623; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    border-radius: 10px; cursor: pointer; color: rgba(255,255,255,0.65);
+    font-size: 14px; font-weight: 500; transition: all 0.15s; border: none; background: none; width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .nav-item.active { background: rgba(255,255,255,0.18); color: #fff; }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-footer { margin-top: auto; }
+  .trial-badge {
+    background: rgba(245,166,35,0.2); border: 1px solid rgba(245,166,35,0.4);
+    border-radius: 10px; padding: 12px; color: #f5a623; font-size: 12px;
+  }
+  .trial-badge strong { display: block; font-size: 14px; margin-bottom: 2px; }
+
+  /* MAIN */
+  .main { padding: 28px; overflow-y: auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .page-header { margin-bottom: 24px; }
+  .page-header h1 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+  .page-header p { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+  /* CARDS */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; }
+  .card-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; margin-bottom: 16px; }
+
+  /* STAT GRID */
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 18px; }
+  .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .stat-val { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--brand); line-height: 1; }
+  .stat-val.amber { color: var(--amber); }
+  .stat-val.red { color: var(--red); }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* OPEN RATE BAR */
+  .rate-bar-wrap { margin-bottom: 10px; }
+  .rate-bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+  .rate-bar-label span { color: var(--muted); }
+  .rate-bar-label strong { font-weight: 600; }
+  .rate-bar { background: var(--surface2); border-radius: 4px; height: 8px; overflow: hidden; }
+  .rate-bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .fill-green { background: var(--brand-mid); }
+  .fill-amber { background: var(--amber); }
+  .fill-blue  { background: #3b82f6; }
+
+  /* FORM */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .field input, .field select, .field textarea {
+    font-family: 'DM Sans', sans-serif; font-size: 14px;
+    border: 1px solid var(--border); border-radius: var(--r-sm);
+    padding: 9px 12px; background: var(--surface2); color: var(--text);
+    outline: none; transition: border 0.15s; width: 100%;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--brand-mid); box-shadow: 0 0 0 3px rgba(46,158,107,0.12);
+  }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .field input[type=password] { letter-spacing: 2px; }
+
+  /* BUTTONS */
+  .btn-primary {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px;
+    background: var(--brand); color: #fff; border: none; border-radius: var(--r-sm);
+    padding: 11px 24px; cursor: pointer; transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary:hover { background: #0f3d27; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-primary.full { width: 100%; justify-content: center; }
+  .btn-secondary {
+    font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 13px;
+    background: none; color: var(--brand); border: 1px solid var(--brand);
+    border-radius: var(--r-sm); padding: 8px 18px; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-secondary:hover { background: var(--brand-light); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+    background: var(--text); color: #fff; border-radius: 12px;
+    padding: 12px 20px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+    transform: translateY(80px); opacity: 0; transition: all 0.3s;
+    pointer-events: none;
+  }
+  .toast.show { transform: none; opacity: 1; }
+  .toast.success { background: var(--brand); }
+  .toast.error   { background: var(--red); }
+
+  /* CUSTOMER TABLE */
+  .cust-table { width: 100%; border-collapse: collapse; }
+  .cust-table th { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  .cust-table td { font-size: 14px; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .cust-table tr:last-child td { border-bottom: none; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--brand-light); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--brand); }
+  .pill { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+  .pill-sent     { background: #dbeafe; color: #1e40af; }
+  .pill-opened   { background: var(--amber-light); color: #92600a; }
+  .pill-reviewed { background: var(--brand-light); color: var(--brand); }
+  .pill-pending  { background: #f3f4f6; color: var(--muted); }
+
+  /* SMS PREVIEW */
+  .phone-frame { width: 200px; background: #f3f4f6; border-radius: 20px; padding: 14px 10px; margin: 0 auto; }
+  .phone-notch { width: 60px; height: 8px; background: #d1d5db; border-radius: 4px; margin: 0 auto 12px; }
+  .phone-screen { background: #fff; border-radius: 14px; padding: 12px; min-height: 160px; }
+  .sms-bubble { background: #1d9e75; color: #fff; border-radius: 14px 14px 4px 14px; font-size: 12px; line-height: 1.5; padding: 10px 12px; }
+  .sms-time { font-size: 10px; color: var(--muted); text-align: right; margin-top: 6px; }
+
+  /* TWILIO status */
+  .conn-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 20px; font-size: 13px; font-weight: 500; padding: 4px 12px; }
+  .conn-badge.connected { background: var(--brand-light); color: var(--brand); }
+  .conn-badge.disconnected { background: #fee2e2; color: #b91c1c; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot.green { background: #22c55e; animation: pulse 1.8s infinite; }
+  .dot.red   { background: #ef4444; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* TOGGLE */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-info .tl { font-size: 14px; font-weight: 500; }
+  .toggle-info .ts { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .toggle { width: 40px; height: 22px; background: #d1d5db; border-radius: 11px; cursor: pointer; position: relative; transition: background 0.2s; flex-shrink: 0; }
+  .toggle.on { background: var(--brand); }
+  .toggle::after { content:''; width: 18px; height: 18px; background: #fff; border-radius: 50%; position: absolute; top: 2px; left: 2px; transition: left 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+  .toggle.on::after { left: 20px; }
+
+  /* Loading spinner */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  code { background: var(--surface2); padding: 2px 6px; border-radius: 4px; font-size: 12px; font-family: monospace; }
+
+  .info-box { background: var(--brand-light); border-left: 3px solid var(--brand); border-radius: 0 var(--r-sm) var(--r-sm) 0; padding: 10px 14px; font-size: 13px; color: #0f4a30; margin-bottom: 16px; }
+  .warn-box  { background: var(--amber-light); border-left: 3px solid var(--amber); border-radius: 0 var(--r-sm) var(--r-sm) 0; padding: 10px 14px; font-size: 13px; color: #7c5010; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="logo">Review<span>Spark</span></div>
+    <button class="nav-item active" onclick="goto('dashboard')"><span class="nav-icon">📊</span> Dashboard</button>
+    <button class="nav-item" onclick="goto('send')"><span class="nav-icon">💬</span> Send SMS</button>
+    <button class="nav-item" onclick="goto('customers')"><span class="nav-icon">👥</span> Customers</button>
+    <button class="nav-item" onclick="goto('settings')"><span class="nav-icon">⚙️</span> Twilio Setup</button>
+    <div class="sidebar-footer">
+      <div class="trial-badge">
+        <strong>14-day Free Trial</strong>
+        <span id="trial-days">12 days remaining</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- ── DASHBOARD ── -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <h1>Dashboard</h1>
+        <p>Your Google review performance at a glance</p>
+      </div>
+
+      <div class="stat-grid" id="stat-grid">
+        <div class="stat-card"><div class="stat-label">SMS Sent</div><div class="stat-val" id="s-sent">—</div></div>
+        <div class="stat-card"><div class="stat-label">Open Rate</div><div class="stat-val amber" id="s-open">—</div><div class="stat-sub">of SMS sent</div></div>
+        <div class="stat-card"><div class="stat-label">Reviews Gained</div><div class="stat-val" id="s-rev">—</div><div class="stat-sub" id="s-conv">—% conversion</div></div>
+        <div class="stat-card"><div class="stat-label">Avg Rating</div><div class="stat-val amber" id="s-rating">—</div></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+        <div class="card">
+          <div class="card-title">Review funnel</div>
+          <div id="funnel">
+            <div class="rate-bar-wrap"><div class="rate-bar-label"><span>SMS delivered</span><strong id="f-sent">0</strong></div><div class="rate-bar"><div class="rate-bar-fill fill-green" id="fb-sent" style="width:100%"></div></div></div>
+            <div class="rate-bar-wrap"><div class="rate-bar-label"><span>Opened / clicked</span><strong id="f-open">0 (0%)</strong></div><div class="rate-bar"><div class="rate-bar-fill fill-amber" id="fb-open" style="width:0%"></div></div></div>
+            <div class="rate-bar-wrap"><div class="rate-bar-label"><span>Left a review</span><strong id="f-rev">0 (0%)</strong></div><div class="rate-bar"><div class="rate-bar-fill fill-blue" id="fb-rev" style="width:0%"></div></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Recent activity</div>
+          <div id="recent-list" style="font-size:13px; color:var(--muted);">No activity yet. Send your first SMS!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SEND SMS ── -->
+    <div class="page" id="page-send">
+      <div class="page-header">
+        <h1>Send Review Request</h1>
+        <p>A personalized SMS goes out via Twilio instantly</p>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 220px; gap: 16px; align-items: start;">
+        <div>
+          <div class="card" style="margin-bottom:16px;" id="twilio-warn-card">
+            <div class="warn-box" id="twilio-warn" style="display:none">⚠️ Twilio is not connected yet. <a href="#" onclick="goto('settings'); return false;" style="color:inherit;font-weight:600;">Set it up first →</a></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Customer details</div>
+            <div class="form-row">
+              <div class="field"><label>First name</label><input type="text" id="s-name" placeholder="Maria" oninput="livePreview()" /></div>
+              <div class="field"><label>Phone number</label><input type="tel" id="s-phone" placeholder="+1 (555) 123-4567" /></div>
+            </div>
+            <div class="form-row single">
+              <div class="field"><label>Custom message <span style="color:var(--muted);font-size:11px;text-transform:none;">(leave blank for template)</span></label><textarea id="s-custom" placeholder="Optional override..." oninput="livePreview()"></textarea></div>
+            </div>
+            <button class="btn-primary full" id="send-btn" onclick="sendSMS()">Send via Twilio →</button>
+            <div id="send-result" style="margin-top:12px; font-size:13px; display:none;"></div>
+          </div>
+        </div>
+
+        <div>
+          <p style="font-size:12px; color:var(--muted); text-align:center; margin-bottom:8px;">SMS preview</p>
+          <div class="phone-frame">
+            <div class="phone-notch"></div>
+            <div class="phone-screen">
+              <div class="sms-bubble" id="preview-bubble">Hi Maria! 👋 Thanks for choosing our business. Your feedback means the world to us. Leave us a quick review ⭐ yoursite.com/review/abc123</div>
+              <div class="sms-time">Delivered · just now</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CUSTOMERS ── -->
+    <div class="page" id="page-customers">
+      <div class="page-header" style="display:flex; align-items:center; justify-content:space-between;">
+        <div><h1>Customers</h1><p>All contacts and their review status</p></div>
+        <button class="btn-secondary" onclick="goto('send')">+ New</button>
+      </div>
+      <div class="card">
+        <table class="cust-table" id="cust-table">
+          <thead><tr><th>Customer</th><th>Phone</th><th>Sent</th><th>Opened</th><th>Status</th><th>Rating</th></tr></thead>
+          <tbody id="cust-body"><tr><td colspan="6" style="text-align:center; color:var(--muted); padding:32px;">No customers yet</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── SETTINGS ── -->
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <h1>Twilio Setup</h1>
+        <p>Paste your credentials once — you're live instantly</p>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+          <div>
+            <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:16px;">Twilio Integration</div>
+            <div style="font-size:13px; color:var(--muted);">SMS delivery via your Twilio account</div>
+          </div>
+          <div class="conn-badge disconnected" id="tw-badge"><div class="dot red"></div><span id="tw-badge-text">Not connected</span></div>
+        </div>
+
+        <div class="info-box">Get your credentials free at <strong>console.twilio.com</strong> → Account Info. Your trial account can send SMS to verified numbers.</div>
+
+        <div class="form-row">
+          <div class="field"><label>Account SID</label><input type="text" id="tw-sid" placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" oninput="markDirty()" /></div>
+          <div class="field"><label>Auth Token</label><input type="password" id="tw-token" placeholder="••••••••••••••••••••••••••••••••" oninput="markDirty()" /></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>From Phone Number</label><input type="tel" id="tw-from" placeholder="+15550000000" oninput="markDirty()" /></div>
+          <div class="field"><label>Your Google Review Link</label><input type="url" id="tw-glink" placeholder="https://g.page/r/YOUR_ID/review" oninput="markDirty()" /></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>Business Name</label><input type="text" id="tw-biz" placeholder="Joe's Plumbing" oninput="markDirty()" /></div>
+        </div>
+
+        <button class="btn-primary" id="tw-save-btn" onclick="saveTwilio()">Test & save connection</button>
+        <div id="tw-result" style="margin-top:12px; font-size:13px;"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">SMS template</div>
+        <div class="form-row single">
+          <div class="field">
+            <label>Default message</label>
+            <textarea id="tw-template" style="min-height:100px;">Hi {name}! 👋 Thanks for choosing {business}. Your feedback means the world to us. Leave us a quick review (30 secs!) ⭐ {reviewLink}
+
+Reply STOP to opt out.</textarea>
+          </div>
+        </div>
+        <div style="font-size:12px; color:var(--muted);">Use <code>{name}</code> <code>{business}</code> <code>{reviewLink}</code> as dynamic tokens.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Automation</div>
+        <div class="toggle-row"><div class="toggle-info"><div class="tl">Follow-up after 3 days</div><div class="ts">Re-send if no review left</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+        <div class="toggle-row"><div class="toggle-info"><div class="tl">Stop after review received</div><div class="ts">No more messages once they review</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="toggle-row"><div class="toggle-info"><div class="tl">Only send 5-star reviews to Google</div><div class="ts">Lower ratings go to internal feedback only</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  const API = '';  // same origin — server.js serves these files
+
+  let twilioConfig = JSON.parse(localStorage.getItem('rs_twilio') || '{}');
+  let customers    = [];
+
+  // ── Navigation ──────────────────────────────────────────────────────────────
+  function goto(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    const idx = { dashboard:0, send:1, customers:2, settings:3 }[name];
+    document.querySelectorAll('.nav-item')[idx].classList.add('active');
+    if (name === 'dashboard') loadStats();
+    if (name === 'customers') loadCustomers();
+    if (name === 'settings')  populateSettings();
+  }
+
+  // ── Toast ───────────────────────────────────────────────────────────────────
+  function toast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = `toast show ${type}`;
+    setTimeout(() => t.className = 'toast', 2800);
+  }
+
+  // ── Twilio config ───────────────────────────────────────────────────────────
+  function markDirty() {
+    document.getElementById('tw-badge').className    = 'conn-badge disconnected';
+    document.getElementById('tw-badge').innerHTML    = '<div class="dot red"></div><span>Unsaved</span>';
+  }
+
+  function populateSettings() {
+    if (twilioConfig.sid)      document.getElementById('tw-sid').value      = twilioConfig.sid;
+    if (twilioConfig.from)     document.getElementById('tw-from').value     = twilioConfig.from;
+    if (twilioConfig.glink)    document.getElementById('tw-glink').value    = twilioConfig.glink;
+    if (twilioConfig.biz)      document.getElementById('tw-biz').value      = twilioConfig.biz;
+    if (twilioConfig.template) document.getElementById('tw-template').value = twilioConfig.template;
+    if (twilioConfig.connected) updateBadge(true);
+  }
+
+  function updateBadge(ok) {
+    const b = document.getElementById('tw-badge');
+    b.className = `conn-badge ${ok ? 'connected' : 'disconnected'}`;
+    b.innerHTML = `<div class="dot ${ok?'green':'red'}"></div><span>${ok?'Connected':'Not connected'}</span>`;
+  }
+
+  async function saveTwilio() {
+    const sid      = document.getElementById('tw-sid').value.trim();
+    const token    = document.getElementById('tw-token').value.trim();
+    const from     = document.getElementById('tw-from').value.trim();
+    const glink    = document.getElementById('tw-glink').value.trim();
+    const biz      = document.getElementById('tw-biz').value.trim();
+    const template = document.getElementById('tw-template').value.trim();
+
+    if (!sid || !token || !from) { toast('Fill in SID, Auth Token, and From number', 'error'); return; }
+
+    const btn = document.getElementById('tw-save-btn');
+    btn.innerHTML = '<span class="spinner"></span> Testing...'; btn.disabled = true;
+
+    const res = await fetch(`${API}/api/twilio/test`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ accountSid: sid, authToken: token, fromNumber: from })
+    }).catch(() => null);
+
+    btn.innerHTML = 'Test & save connection'; btn.disabled = false;
+
+    if (res && res.ok) {
+      const data = await res.json();
+      twilioConfig = { sid, token, from, glink, biz, template, connected: true, accountName: data.accountName };
+      localStorage.setItem('rs_twilio', JSON.stringify(twilioConfig));
+      updateBadge(true);
+      document.getElementById('tw-result').innerHTML = `<span style="color:var(--brand)">✓ Connected as <strong>${data.accountName}</strong></span>`;
+      toast('Twilio connected! You\'re ready to send SMS.');
+    } else {
+      updateBadge(false);
+      const err = res ? (await res.json()).error : 'Network error';
+      document.getElementById('tw-result').innerHTML = `<span style="color:var(--red)">✗ ${err}</span>`;
+      toast('Connection failed — check your credentials', 'error');
+    }
+  }
+
+  // ── SMS Send ─────────────────────────────────────────────────────────────────
+  function livePreview() {
+    const name     = document.getElementById('s-name').value || 'Maria';
+    const custom   = document.getElementById('s-custom').value;
+    const biz      = twilioConfig.biz || 'our business';
+    const template = twilioConfig.template || `Hi {name}! 👋 Thanks for choosing {business}. Your feedback means the world to us. Leave us a quick review ⭐ {reviewLink}`;
+    const link     = 'yoursite.com/review/abc123';
+    const msg = custom || template.replace('{name}', name).replace('{business}', biz).replace('{reviewLink}', link);
+    document.getElementById('preview-bubble').textContent = msg;
+  }
+
+  async function sendSMS() {
+    const name  = document.getElementById('s-name').value.trim();
+    const phone = document.getElementById('s-phone').value.trim();
+    const custom= document.getElementById('s-custom').value.trim();
+
+    if (!name || !phone) { toast('Enter customer name and phone', 'error'); return; }
+    if (!twilioConfig.connected) { toast('Connect Twilio first in Settings', 'error'); goto('settings'); return; }
+
+    const btn = document.getElementById('send-btn');
+    btn.innerHTML = '<span class="spinner"></span> Sending...'; btn.disabled = true;
+
+    const res = await fetch(`${API}/api/send-sms`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        customerName: name, customerPhone: phone,
+        businessName: twilioConfig.biz, reviewLink: twilioConfig.glink,
+        accountSid: twilioConfig.sid, authToken: twilioConfig.token, fromNumber: twilioConfig.from,
+        customMessage: custom || null,
+      })
+    }).catch(() => null);
+
+    btn.innerHTML = 'Send via Twilio →'; btn.disabled = false;
+
+    if (res && res.ok) {
+      toast(`SMS sent to ${name}! ✓`);
+      document.getElementById('s-name').value   = '';
+      document.getElementById('s-phone').value  = '';
+      document.getElementById('s-custom').value = '';
+      livePreview();
+    } else {
+      const err = res ? (await res.json()).error : 'Network error';
+      toast(err || 'Failed to send', 'error');
+    }
+  }
+
+  // ── Dashboard stats ──────────────────────────────────────────────────────────
+  async function loadStats() {
+    const res = await fetch(`${API}/api/stats`).catch(() => null);
+    if (!res || !res.ok) return;
+    const d = await res.json();
+
+    document.getElementById('s-sent').textContent   = d.sent;
+    document.getElementById('s-open').textContent   = d.openRate + '%';
+    document.getElementById('s-rev').textContent    = d.reviewed;
+    document.getElementById('s-conv').textContent   = d.convRate + '% conversion';
+    document.getElementById('s-rating').textContent = d.avgRating ? d.avgRating + '★' : '—';
+
+    document.getElementById('f-sent').textContent = d.sent;
+    document.getElementById('f-open').textContent = `${d.opened} (${d.openRate}%)`;
+    document.getElementById('f-rev').textContent  = `${d.reviewed} (${d.convRate}%)`;
+    document.getElementById('fb-open').style.width = d.openRate + '%';
+    document.getElementById('fb-rev').style.width  = d.convRate + '%';
+  }
+
+  // ── Customer list ────────────────────────────────────────────────────────────
+  async function loadCustomers() {
+    const res = await fetch(`${API}/api/customers`).catch(() => null);
+    if (!res || !res.ok) return;
+    const list = await res.json();
+    const tbody = document.getElementById('cust-body');
+
+    if (!list.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px;">No customers yet — send your first SMS!</td></tr>'; return; }
+
+    tbody.innerHTML = list.map(c => {
+      const initials = c.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+      const pillMap  = { sent:'pill-sent', opened:'pill-opened', reviewed:'pill-reviewed', pending:'pill-pending' };
+      const pill     = pillMap[c.status] || 'pill-pending';
+      const sent     = c.sentAt     ? new Date(c.sentAt).toLocaleDateString()     : '—';
+      const opened   = c.openedAt   ? new Date(c.openedAt).toLocaleTimeString()  : '—';
+      const stars    = c.rating     ? '★'.repeat(c.rating) + '☆'.repeat(5-c.rating) : '—';
+      return `<tr>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar">${initials}</div><div><div style="font-weight:500">${c.name}</div></div></div></td>
+        <td style="color:var(--muted)">${c.phone}</td>
+        <td style="color:var(--muted)">${sent}</td>
+        <td style="color:var(--muted)">${opened}</td>
+        <td><span class="pill ${pill}">${c.status}</span></td>
+        <td style="color:var(--amber)">${stars}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ── Init ─────────────────────────────────────────────────────────────────────
+  populateSettings();
+  updateBadge(!!twilioConfig.connected);
+  loadStats();
+
+  // Trial countdown
+  const start = localStorage.getItem('rs_trial_start') || (() => { const d = Date.now(); localStorage.setItem('rs_trial_start', d); return d; })();
+  const daysLeft = Math.max(0, 14 - Math.floor((Date.now() - start) / 86400000));
+  document.getElementById('trial-days').textContent = `${daysLeft} day${daysLeft !== 1 ? 's' : ''} remaining`;
+
+  // Poll stats every 30s if on dashboard
+  setInterval(() => { if (document.getElementById('page-dashboard').classList.contains('active')) loadStats(); }, 30000);
+</script>
+</body>
+</html>

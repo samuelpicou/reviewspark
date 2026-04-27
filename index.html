@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ReviewSpark</title>
+<title>ReviewSpark — Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -28,7 +29,7 @@
     display: flex; flex-direction: column; gap: 4px;
     position: sticky; top: 0; height: 100vh;
   }
-  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; color: #fff; margin-bottom: 24px; padding: 0 8px; letter-spacing: -0.5px; }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; color: #fff; margin-bottom: 24px; padding: 0 8px; letter-spacing: 0; white-space: nowrap; }
   .logo span { color: #f5a623; }
   .nav-item {
     display: flex; align-items: center; gap: 10px; padding: 10px 12px;
@@ -172,27 +173,276 @@
 
   .info-box { background: var(--brand-light); border-left: 3px solid var(--brand); border-radius: 0 var(--r-sm) var(--r-sm) 0; padding: 10px 14px; font-size: 13px; color: #0f4a30; margin-bottom: 16px; }
   .warn-box  { background: var(--amber-light); border-left: 3px solid var(--amber); border-radius: 0 var(--r-sm) var(--r-sm) 0; padding: 10px 14px; font-size: 13px; color: #7c5010; margin-bottom: 16px; }
+
+  /* ── AUTH OVERLAY ─────────────────────────────────────────────────────────── */
+  .auth-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: linear-gradient(135deg, #0f3d27 0%, #1a6b47 50%, #2e9e6b 100%);
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .auth-overlay.hidden { display: none; }
+  .auth-card {
+    background: #fff; border-radius: 20px; padding: 40px 36px;
+    width: 100%; max-width: 420px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.25);
+    animation: rise 0.35s ease;
+  }
+  @keyframes rise { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+  .auth-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 26px; color: var(--brand); margin-bottom: 6px; white-space: nowrap; }
+  .auth-logo span { color: var(--amber); }
+  .auth-tagline { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+  .auth-tabs { display: flex; gap: 0; margin-bottom: 24px; border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; }
+  .auth-tab { flex: 1; padding: 9px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; border: none; background: none; cursor: pointer; color: var(--muted); transition: all 0.15s; }
+  .auth-tab.active { background: var(--brand); color: #fff; }
+  .auth-form { display: none; }
+  .auth-form.active { display: block; }
+  .auth-divider { text-align: center; font-size: 12px; color: var(--muted); margin: 16px 0; position: relative; }
+  .auth-divider::before { content:''; position:absolute; top:50%; left:0; right:0; height:1px; background:var(--border); }
+  .auth-divider span { background:#fff; padding: 0 10px; position:relative; }
+  .trial-cta {
+    background: linear-gradient(135deg, var(--brand) 0%, var(--brand-mid) 100%);
+    border-radius: var(--r-sm); padding: 14px 18px; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .trial-cta-text { color: #fff; }
+  .trial-cta-text strong { display: block; font-size: 14px; font-family: 'Syne', sans-serif; }
+  .trial-cta-text span { font-size: 12px; opacity: 0.85; }
+  .btn-trial {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px;
+    background: var(--amber); color: #fff; border: none; border-radius: var(--r-sm);
+    padding: 9px 16px; cursor: pointer; white-space: nowrap; transition: all 0.15s; flex-shrink: 0;
+  }
+  .btn-trial:hover { background: #d4891a; transform: translateY(-1px); }
+
+  /* ── USER MENU ────────────────────────────────────────────────────────────── */
+  .user-menu {
+    background: rgba(255,255,255,0.1); border-radius: 10px; padding: 10px 12px;
+    display: flex; align-items: center; gap: 10px; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .user-menu:hover { background: rgba(255,255,255,0.18); }
+  .user-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--amber); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 13px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role { font-size: 11px; color: rgba(255,255,255,0.6); }
+  .btn-logout { background: none; border: none; color: rgba(255,255,255,0.5); cursor: pointer; font-size: 16px; padding: 2px; transition: color 0.15s; }
+  .btn-logout:hover { color: #fff; }
+
+  /* ── PLAN BADGE ───────────────────────────────────────────────────────────── */
+  .plan-badge {
+    background: rgba(245,166,35,0.15); border: 1px solid rgba(245,166,35,0.35);
+    border-radius: 8px; padding: 8px 12px; margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .plan-badge-label { font-size: 11px; color: rgba(255,255,255,0.6); }
+  .plan-badge-name { font-size: 13px; font-weight: 700; color: var(--amber); font-family: 'Syne', sans-serif; }
+  .plan-badge-days { font-size: 11px; color: var(--amber); }
+
+  /* ── BILLING PAGE ─────────────────────────────────────────────────────────── */
+  .plan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+  .plan-card {
+    border: 2px solid var(--border); border-radius: var(--r); padding: 20px;
+    background: var(--surface); position: relative; transition: all 0.2s;
+  }
+  .plan-card:hover { border-color: var(--brand-mid); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(26,107,71,0.1); }
+  .plan-card.current { border-color: var(--brand); background: var(--brand-light); }
+  .plan-card.popular { border-color: var(--amber); }
+  .plan-popular-badge { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: var(--amber); color: #fff; font-size: 10px; font-weight: 700; font-family: 'Syne', sans-serif; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+  .plan-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 16px; margin-bottom: 4px; }
+  .plan-price { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 28px; color: var(--brand); line-height: 1; margin-bottom: 4px; }
+  .plan-price span { font-size: 14px; font-weight: 400; color: var(--muted); }
+  .plan-sms { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  .plan-features { list-style: none; font-size: 13px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; }
+  .plan-features li::before { content: '✓ '; color: var(--brand); font-weight: 700; }
+
+  /* ── TEAM PAGE ────────────────────────────────────────────────────────────── */
+  .team-table { width: 100%; border-collapse: collapse; }
+  .team-table th { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  .team-table td { font-size: 14px; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .team-table tr:last-child td { border-bottom: none; }
+  .role-pill { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+  .role-admin { background: #ede9fe; color: #5b21b6; }
+  .role-staff { background: #dbeafe; color: #1e40af; }
+
+  /* ── AUTOMATIONS PAGE ─────────────────────────────────────────────────────── */
+  .automation-card {
+    border: 1px solid var(--border); border-radius: var(--r); padding: 16px 20px;
+    background: var(--surface); margin-bottom: 12px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .automation-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--brand-light); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .automation-info { flex: 1; }
+  .automation-title { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+  .automation-desc { font-size: 12px; color: var(--muted); }
+  .automation-actions { display: flex; align-items: center; gap: 10px; }
+  .pill-active { background: var(--brand-light); color: var(--brand); font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+  .pill-inactive { background: #f3f4f6; color: var(--muted); font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+
+  /* ── AI OPTIMIZER ─────────────────────────────────────────────────────────── */
+  .ai-variation {
+    border: 1px solid var(--border); border-radius: var(--r-sm); padding: 14px;
+    margin-bottom: 10px; background: var(--surface2); cursor: pointer; transition: all 0.15s;
+  }
+  .ai-variation:hover { border-color: var(--brand-mid); background: var(--brand-light); }
+  .ai-variation.selected { border-color: var(--brand); background: var(--brand-light); }
+  .ai-variation-label { font-size: 11px; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .ai-variation-text { font-size: 13px; line-height: 1.5; color: var(--text); }
+
+  /* ── ANALYTICS CHARTS ─────────────────────────────────────────────────────── */
+  .chart-wrap { position: relative; height: 200px; }
+  .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .metric-highlight { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px 20px; }
+  .metric-highlight .mh-label { font-size: 12px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .metric-highlight .mh-val { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--brand); }
+  .metric-highlight .mh-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ── CUSTOMER NOTES ───────────────────────────────────────────────────────── */
+  .notes-input { font-family: 'DM Sans', sans-serif; font-size: 13px; border: 1px solid var(--border); border-radius: var(--r-sm); padding: 6px 10px; background: var(--surface2); color: var(--text); outline: none; width: 160px; }
+  .notes-input:focus { border-color: var(--brand-mid); }
+
+  /* ── MODAL ────────────────────────────────────────────────────────────────── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 500; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: var(--r); padding: 28px; max-width: 480px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: rise 0.25s ease; }
+  .modal-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; margin-bottom: 16px; }
+  .modal-close { float: right; background: none; border: none; font-size: 20px; cursor: pointer; color: var(--muted); margin-top: -4px; }
 </style>
 </head>
 <body>
 
+<!-- ══════════════════════════════════════════════════════════════════════════
+     AUTH OVERLAY — shown until user logs in
+     ══════════════════════════════════════════════════════════════════════════ -->
+<div class="auth-overlay" id="auth-overlay">
+  <div class="auth-card">
+    <div class="auth-logo">Review<span>Spark</span></div>
+    <div class="auth-tagline">Turn every customer into a 5-star review</div>
+
+    <!-- Free trial CTA -->
+    <div class="trial-cta">
+      <div class="trial-cta-text">
+        <strong>🚀 Start your 7-day free trial</strong>
+        <span>No credit card required · Cancel anytime</span>
+      </div>
+      <button class="btn-trial" onclick="startFreeTrial()">Try Free →</button>
+    </div>
+
+    <!-- Login / Sign up tabs -->
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Log In</button>
+      <button class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Create Account</button>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div class="auth-form active" id="form-login">
+      <div class="field" style="margin-bottom:12px;">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="you@business.com" />
+      </div>
+      <div class="field" style="margin-bottom:16px;">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="••••••••" />
+      </div>
+      <button class="btn-primary full" id="login-btn" onclick="doLogin()">Log In →</button>
+      <div id="login-error" style="margin-top:10px; font-size:13px; color:var(--red); display:none;"></div>
+      <div class="auth-divider" style="margin-top:16px;"><span>or</span></div>
+      <p style="text-align:center; font-size:13px; color:var(--muted);">No account? <a href="#" onclick="switchAuthTab('signup'); return false;" style="color:var(--brand); font-weight:600;">Create one free →</a></p>
+    </div>
+
+    <!-- SIGN UP FORM -->
+    <div class="auth-form" id="form-signup">
+      <div class="form-row" style="margin-bottom:12px;">
+        <div class="field">
+          <label>Your Name</label>
+          <input type="text" id="signup-name" placeholder="Jane Smith" />
+        </div>
+        <div class="field">
+          <label>Business Name</label>
+          <input type="text" id="signup-biz" placeholder="Jane's Salon" />
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Email</label>
+        <input type="email" id="signup-email" placeholder="you@business.com" />
+      </div>
+      <div class="field" style="margin-bottom:16px;">
+        <label>Password</label>
+        <input type="password" id="signup-password" placeholder="Min 8 characters" />
+      </div>
+      <button class="btn-primary full" id="signup-btn" onclick="doSignup()">Create Account & Start Trial →</button>
+      <div id="signup-error" style="margin-top:10px; font-size:13px; color:var(--red); display:none;"></div>
+      <p style="text-align:center; font-size:12px; color:var(--muted); margin-top:12px;">By signing up you agree to our Terms of Service</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     INVITE TEAM MEMBER MODAL
+     ══════════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay hidden" id="invite-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('invite-modal')">✕</button>
+    <div class="modal-title">Invite Team Member</div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>Name</label>
+      <input type="text" id="invite-name" placeholder="Staff member name" />
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>Email</label>
+      <input type="email" id="invite-email" placeholder="staff@business.com" />
+    </div>
+    <div class="field" style="margin-bottom:16px;">
+      <label>Role</label>
+      <select id="invite-role">
+        <option value="staff">Staff — Send SMS &amp; view customers</option>
+        <option value="admin">Admin — Full access</option>
+      </select>
+    </div>
+    <button class="btn-primary full" onclick="sendInvite()">Send Invite →</button>
+    <div id="invite-result" style="margin-top:10px; font-size:13px;"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     MAIN APP SHELL
+     ══════════════════════════════════════════════════════════════════════════ -->
 <div class="shell">
+
   <!-- SIDEBAR -->
   <div class="sidebar">
     <div class="logo">Review<span>Spark</span></div>
+
     <button class="nav-item active" onclick="goto('dashboard')"><span class="nav-icon">📊</span> Dashboard</button>
     <button class="nav-item" onclick="goto('send')"><span class="nav-icon">💬</span> Send SMS</button>
     <button class="nav-item" onclick="goto('customers')"><span class="nav-icon">👥</span> Customers</button>
-    <button class="nav-item" onclick="goto('settings')"><span class="nav-icon">⚙️</span> Twilio Setup</button>
+    <button class="nav-item" onclick="goto('analytics')"><span class="nav-icon">📈</span> Analytics</button>
+    <button class="nav-item" onclick="goto('automations')"><span class="nav-icon">⚡</span> Automations</button>
+    <button class="nav-item" onclick="goto('team')"><span class="nav-icon">🧑‍🤝‍🧑</span> Team</button>
+    <button class="nav-item" onclick="goto('billing')"><span class="nav-icon">💳</span> Billing</button>
+    <button class="nav-item" onclick="goto('settings')"><span class="nav-icon">⚙️</span> Settings</button>
+
     <div class="sidebar-footer">
-      <div class="trial-badge">
-        <strong>14-day Free Trial</strong>
-        <span id="trial-days">12 days remaining</span>
+      <!-- Plan badge -->
+      <div class="plan-badge" id="plan-badge">
+        <div>
+          <div class="plan-badge-label">Current plan</div>
+          <div class="plan-badge-name" id="plan-name">Free Trial</div>
+        </div>
+        <div class="plan-badge-days" id="plan-days">7 days left</div>
+      </div>
+      <!-- User menu -->
+      <div class="user-menu" id="user-menu">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="user-display-name">Loading…</div>
+          <div class="user-role" id="user-display-role">—</div>
+        </div>
+        <button class="btn-logout" title="Log out" onclick="doLogout()">↩</button>
       </div>
     </div>
   </div>
 
-  <!-- MAIN -->
+  <!-- MAIN CONTENT -->
   <div class="main">
 
     <!-- ── DASHBOARD ── -->
@@ -244,10 +494,25 @@
               <div class="field"><label>Phone number</label><input type="tel" id="s-phone" placeholder="+1 (555) 123-4567" /></div>
             </div>
             <div class="form-row single">
-              <div class="field"><label>Custom message <span style="color:var(--muted);font-size:11px;text-transform:none;">(leave blank for template)</span></label><textarea id="s-custom" placeholder="Optional override..." oninput="livePreview()"></textarea></div>
+              <div class="field">
+                <label>Message <span style="color:var(--muted);font-size:11px;text-transform:none;">(leave blank for template)</span></label>
+                <textarea id="s-custom" placeholder="Optional override..." oninput="livePreview()"></textarea>
+              </div>
             </div>
-            <button class="btn-primary full" id="send-btn" onclick="sendSMS()">Send via Twilio →</button>
+            <div style="display:flex; gap:10px; align-items:center; margin-bottom:0;">
+              <button class="btn-primary full" id="send-btn" onclick="sendSMS()">Send via Twilio →</button>
+              <button class="btn-secondary" id="ai-btn" onclick="openAIOptimizer()" title="Optimize with AI">✨ AI</button>
+            </div>
             <div id="send-result" style="margin-top:12px; font-size:13px; display:none;"></div>
+          </div>
+
+          <!-- AI Optimizer panel -->
+          <div class="card" id="ai-panel" style="margin-top:16px; display:none;">
+            <div class="card-title">✨ AI Message Optimizer</div>
+            <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">Choose a tone and we'll generate 3 optimized variations for you.</p>
+            <div id="ai-variations"></div>
+            <div id="ai-loading" style="display:none; text-align:center; padding:20px; color:var(--muted); font-size:13px;"><span class="spinner" style="border-color:rgba(0,0,0,0.2); border-top-color:var(--brand);"></span> Generating variations…</div>
+            <button class="btn-primary" style="margin-top:8px;" onclick="runAIOptimize()">Generate Variations →</button>
           </div>
         </div>
 
@@ -267,22 +532,283 @@
     <!-- ── CUSTOMERS ── -->
     <div class="page" id="page-customers">
       <div class="page-header" style="display:flex; align-items:center; justify-content:space-between;">
-        <div><h1>Customers</h1><p>All contacts and their review status</p></div>
+        <div><h1>Customers</h1><p>All contacts, history, and review status</p></div>
         <button class="btn-secondary" onclick="goto('send')">+ New</button>
       </div>
       <div class="card">
         <table class="cust-table" id="cust-table">
-          <thead><tr><th>Customer</th><th>Phone</th><th>Sent</th><th>Opened</th><th>Status</th><th>Rating</th></tr></thead>
-          <tbody id="cust-body"><tr><td colspan="6" style="text-align:center; color:var(--muted); padding:32px;">No customers yet</td></tr></tbody>
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Phone</th>
+              <th>Last Sent</th>
+              <th>Requests</th>
+              <th>Status</th>
+              <th>Rating</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="cust-body">
+            <tr><td colspan="7" style="text-align:center; color:var(--muted); padding:32px;">No customers yet</td></tr>
+          </tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- ── ANALYTICS ── -->
+    <div class="page" id="page-analytics">
+      <div class="page-header">
+        <h1>Analytics</h1>
+        <p>Deep-dive into your review campaign performance</p>
+      </div>
+
+      <div class="analytics-grid">
+        <div class="metric-highlight">
+          <div class="mh-label">Conversion Rate</div>
+          <div class="mh-val" id="an-conv">—</div>
+          <div class="mh-sub">Reviews ÷ SMS sent</div>
+        </div>
+        <div class="metric-highlight">
+          <div class="mh-label">Click-Through Rate</div>
+          <div class="mh-val" id="an-ctr">—</div>
+          <div class="mh-sub">Link clicks ÷ SMS sent</div>
+        </div>
+        <div class="metric-highlight">
+          <div class="mh-label">Revenue Impact Est.</div>
+          <div class="mh-val" id="an-rev">—</div>
+          <div class="mh-sub">Based on avg review value</div>
+        </div>
+        <div class="metric-highlight">
+          <div class="mh-label">Best Template Score</div>
+          <div class="mh-val" id="an-tmpl">—</div>
+          <div class="mh-sub">Highest converting message</div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 2fr 1fr; gap:16px; margin-bottom:16px;">
+        <div class="card">
+          <div class="card-title">Reviews per week (last 8 weeks)</div>
+          <div class="chart-wrap"><canvas id="chart-weekly"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Rating distribution</div>
+          <div class="chart-wrap"><canvas id="chart-ratings"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Funnel breakdown</div>
+        <div style="display:grid; grid-template-columns: repeat(4,1fr); gap:12px; text-align:center; padding:8px 0;">
+          <div>
+            <div style="font-size:28px; font-weight:800; font-family:'Syne',sans-serif; color:var(--brand);" id="an-f1">—</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">SMS Sent</div>
+          </div>
+          <div>
+            <div style="font-size:28px; font-weight:800; font-family:'Syne',sans-serif; color:var(--amber);" id="an-f2">—</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">Opened</div>
+          </div>
+          <div>
+            <div style="font-size:28px; font-weight:800; font-family:'Syne',sans-serif; color:#3b82f6;" id="an-f3">—</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">Clicked Link</div>
+          </div>
+          <div>
+            <div style="font-size:28px; font-weight:800; font-family:'Syne',sans-serif; color:var(--brand);" id="an-f4">—</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">Reviewed</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── AUTOMATIONS ── -->
+    <div class="page" id="page-automations">
+      <div class="page-header" style="display:flex; align-items:center; justify-content:space-between;">
+        <div><h1>Automations</h1><p>Trigger review requests automatically from your tools</p></div>
+      </div>
+
+      <div class="info-box" style="margin-bottom:20px;">
+        Connect your booking, POS, or e-commerce platform. When a trigger fires, ReviewSpark automatically sends a review request to that customer.
+      </div>
+
+      <div class="automation-card">
+        <div class="automation-icon">📅</div>
+        <div class="automation-info">
+          <div class="automation-title">Appointment Completed</div>
+          <div class="automation-desc">Fires when a booking is marked complete in your calendar tool</div>
+        </div>
+        <div class="automation-actions">
+          <span class="pill-inactive" id="auto-appt-status">Inactive</span>
+          <div class="toggle" id="auto-appt-toggle" onclick="toggleAutomation('appt')"></div>
+        </div>
+      </div>
+
+      <div class="automation-card">
+        <div class="automation-icon">📦</div>
+        <div class="automation-info">
+          <div class="automation-title">Order Delivered</div>
+          <div class="automation-desc">Fires when an order status changes to "delivered" in your store</div>
+        </div>
+        <div class="automation-actions">
+          <span class="pill-inactive" id="auto-order-status">Inactive</span>
+          <div class="toggle" id="auto-order-toggle" onclick="toggleAutomation('order')"></div>
+        </div>
+      </div>
+
+      <div class="automation-card">
+        <div class="automation-icon">💰</div>
+        <div class="automation-info">
+          <div class="automation-title">Invoice Paid</div>
+          <div class="automation-desc">Fires when an invoice is marked paid in your accounting tool</div>
+        </div>
+        <div class="automation-actions">
+          <span class="pill-inactive" id="auto-invoice-status">Inactive</span>
+          <div class="toggle" id="auto-invoice-toggle" onclick="toggleAutomation('invoice')"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <div class="card-title">Webhook Endpoint</div>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">Use this URL in Zapier, Make, or any HTTP integration to trigger a review request:</p>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <code id="webhook-url" style="flex:1; padding:10px 14px; font-size:13px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--r-sm); display:block;">https://yourapp.com/api/webhook/automation/YOUR_ID</code>
+          <button class="btn-secondary" onclick="copyWebhook()">Copy</button>
+        </div>
+        <div style="margin-top:12px; font-size:12px; color:var(--muted);">
+          POST body: <code>{"customerName":"Jane","customerPhone":"+15551234567"}</code>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="card-title">Smart Stop Rules</div>
+        <div class="toggle-row"><div class="toggle-info"><div class="tl">Stop after review received</div><div class="ts">No more messages once they leave a review</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="toggle-row"><div class="toggle-info"><div class="tl">Max 2 attempts per customer</div><div class="ts">Stop after 2 unanswered requests</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="toggle-row"><div class="toggle-info"><div class="tl">30-day cooldown</div><div class="ts">Don't message the same person twice in 30 days</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="toggle-row"><div class="toggle-info"><div class="tl">Follow-up after 3 days</div><div class="ts">Re-send if no review left after 3 days</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+    </div>
+
+    <!-- ── TEAM ── -->
+    <div class="page" id="page-team">
+      <div class="page-header" style="display:flex; align-items:center; justify-content:space-between;">
+        <div><h1>Team</h1><p>Manage who has access to ReviewSpark</p></div>
+        <button class="btn-primary" onclick="openModal('invite-modal')">+ Invite Member</button>
+      </div>
+
+      <div class="card">
+        <table class="team-table" id="team-table">
+          <thead>
+            <tr><th>Member</th><th>Email</th><th>Role</th><th>Joined</th><th>Status</th></tr>
+          </thead>
+          <tbody id="team-body">
+            <tr><td colspan="5" style="text-align:center; color:var(--muted); padding:32px;">Loading team…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="card-title">Role permissions</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; font-size:13px;">
+          <div>
+            <div style="font-weight:700; margin-bottom:8px; color:#5b21b6;">👑 Admin</div>
+            <ul style="list-style:none; display:flex; flex-direction:column; gap:4px; color:var(--muted);">
+              <li>✓ Send SMS to customers</li>
+              <li>✓ View all analytics</li>
+              <li>✓ Manage team members</li>
+              <li>✓ Configure billing &amp; settings</li>
+              <li>✓ Set up automations</li>
+            </ul>
+          </div>
+          <div>
+            <div style="font-weight:700; margin-bottom:8px; color:#1e40af;">👤 Staff</div>
+            <ul style="list-style:none; display:flex; flex-direction:column; gap:4px; color:var(--muted);">
+              <li>✓ Send SMS to customers</li>
+              <li>✓ View customer list</li>
+              <li>✗ Cannot view analytics</li>
+              <li>✗ Cannot manage billing</li>
+              <li>✗ Cannot invite team</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── BILLING ── -->
+    <div class="page" id="page-billing">
+      <div class="page-header">
+        <h1>Billing &amp; Plans</h1>
+        <p>Choose the plan that fits your business</p>
+      </div>
+
+      <div class="warn-box" id="trial-warning" style="display:none;">
+        ⏳ Your free trial ends in <strong id="trial-days-billing">7 days</strong>. Upgrade now to keep sending review requests.
+      </div>
+
+      <div class="plan-grid">
+        <!-- Starter -->
+        <div class="plan-card" id="plan-starter">
+          <div class="plan-name">Starter</div>
+          <div class="plan-price">$97<span>/mo</span></div>
+          <div class="plan-sms">Up to 100 SMS / month</div>
+          <ul class="plan-features">
+            <li>Unlimited customers</li>
+            <li>Review funnel tracking</li>
+            <li>Basic analytics</li>
+            <li>Email support</li>
+          </ul>
+          <button class="btn-primary full" onclick="startCheckout('starter')">Get Started →</button>
+        </div>
+
+        <!-- Growth (popular) -->
+        <div class="plan-card popular" id="plan-growth">
+          <div class="plan-popular-badge">Most Popular</div>
+          <div class="plan-name">Growth</div>
+          <div class="plan-price">$197<span>/mo</span></div>
+          <div class="plan-sms">Up to 500 SMS / month</div>
+          <ul class="plan-features">
+            <li>Everything in Starter</li>
+            <li>AI message optimizer</li>
+            <li>Automation triggers</li>
+            <li>Team members (3 seats)</li>
+            <li>Priority support</li>
+          </ul>
+          <button class="btn-primary full" onclick="startCheckout('growth')">Get Started →</button>
+        </div>
+
+        <!-- Pro -->
+        <div class="plan-card" id="plan-pro">
+          <div class="plan-name">Pro</div>
+          <div class="plan-price">$297<span>/mo</span></div>
+          <div class="plan-sms">Unlimited SMS</div>
+          <ul class="plan-features">
+            <li>Everything in Growth</li>
+            <li>Unlimited team seats</li>
+            <li>Custom webhook integrations</li>
+            <li>White-label review page</li>
+            <li>Dedicated account manager</li>
+          </ul>
+          <button class="btn-primary full" onclick="startCheckout('pro')">Get Started →</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Current subscription</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+          <div>
+            <div style="font-size:14px; font-weight:600;" id="billing-plan-name">Free Trial</div>
+            <div style="font-size:13px; color:var(--muted);" id="billing-plan-status">7-day trial · No card on file</div>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn-secondary" onclick="startCheckout('growth')">Upgrade Plan</button>
+            <button class="btn-secondary" style="color:var(--red); border-color:var(--red);" onclick="toast('Contact support to cancel your subscription.', 'error')">Cancel</button>
+          </div>
+        </div>
       </div>
     </div>
 
     <!-- ── SETTINGS ── -->
     <div class="page" id="page-settings">
       <div class="page-header">
-        <h1>Twilio Setup</h1>
-        <p>Paste your credentials once — you're live instantly</p>
+        <h1>Settings</h1>
+        <p>Configure Twilio, your SMS template, and business details</p>
       </div>
 
       <div class="card" style="margin-bottom:16px;">
@@ -308,7 +834,7 @@
           <div class="field"><label>Business Name</label><input type="text" id="tw-biz" placeholder="Joe's Plumbing" oninput="markDirty()" /></div>
         </div>
 
-        <button class="btn-primary" id="tw-save-btn" onclick="saveTwilio()">Test & save connection</button>
+        <button class="btn-primary" id="tw-save-btn" onclick="saveTwilio()">Test &amp; save connection</button>
         <div id="tw-result" style="margin-top:12px; font-size:13px;"></div>
       </div>
 
@@ -326,10 +852,14 @@ Reply STOP to opt out.</textarea>
       </div>
 
       <div class="card">
-        <div class="card-title">Automation</div>
-        <div class="toggle-row"><div class="toggle-info"><div class="tl">Follow-up after 3 days</div><div class="ts">Re-send if no review left</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
-        <div class="toggle-row"><div class="toggle-info"><div class="tl">Stop after review received</div><div class="ts">No more messages once they review</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
-        <div class="toggle-row"><div class="toggle-info"><div class="tl">Only send 5-star reviews to Google</div><div class="ts">Lower ratings go to internal feedback only</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="card-title">OpenAI (for AI message optimizer)</div>
+        <div class="form-row">
+          <div class="field">
+            <label>OpenAI API Key</label>
+            <input type="password" id="openai-key" placeholder="sk-..." oninput="saveOpenAIKey()" />
+          </div>
+        </div>
+        <div style="font-size:12px; color:var(--muted);">Get your key at <strong>platform.openai.com</strong>. Used only for the AI message optimizer.</div>
       </div>
     </div>
 
@@ -339,191 +869,676 @@ Reply STOP to opt out.</textarea>
 <div class="toast" id="toast"></div>
 
 <script>
-  // ── State ──────────────────────────────────────────────────────────────────
-  const API = '';  // same origin — server.js serves these files
+// ════════════════════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════════════════════
+const API = '';
+let twilioConfig = JSON.parse(localStorage.getItem('rs_twilio') || '{}');
+let currentUser  = JSON.parse(localStorage.getItem('rs_user')   || 'null');
+let authToken    = localStorage.getItem('rs_token') || null;
+let customers    = [];
+let weeklyChart  = null;
+let ratingsChart = null;
 
-  let twilioConfig = JSON.parse(localStorage.getItem('rs_twilio') || '{}');
-  let customers    = [];
+// ════════════════════════════════════════════════════════════════════════════
+// AUTH
+// ════════════════════════════════════════════════════════════════════════════
+function switchAuthTab(tab) {
+  document.getElementById('tab-login').classList.toggle('active',  tab === 'login');
+  document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+  document.getElementById('form-login').classList.toggle('active',  tab === 'login');
+  document.getElementById('form-signup').classList.toggle('active', tab === 'signup');
+}
 
-  // ── Navigation ──────────────────────────────────────────────────────────────
-  function goto(name) {
-    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-    document.getElementById('page-' + name).classList.add('active');
-    const idx = { dashboard:0, send:1, customers:2, settings:3 }[name];
-    document.querySelectorAll('.nav-item')[idx].classList.add('active');
-    if (name === 'dashboard') loadStats();
-    if (name === 'customers') loadCustomers();
-    if (name === 'settings')  populateSettings();
+async function doLogin() {
+  const email    = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl    = document.getElementById('login-error');
+  const btn      = document.getElementById('login-btn');
+
+  if (!email || !password) { showAuthError('login', 'Please fill in all fields'); return; }
+
+  btn.innerHTML = '<span class="spinner"></span> Logging in…'; btn.disabled = true;
+
+  const res = await fetch(`${API}/api/auth/login`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ email, password })
+  }).catch(() => null);
+
+  btn.innerHTML = 'Log In →'; btn.disabled = false;
+
+  if (res && res.ok) {
+    const data = await res.json();
+    setSession(data.token, data.user);
+  } else {
+    const msg = res ? (await res.json()).error : 'Network error';
+    showAuthError('login', msg || 'Login failed');
+  }
+}
+
+async function doSignup() {
+  const name     = document.getElementById('signup-name').value.trim();
+  const biz      = document.getElementById('signup-biz').value.trim();
+  const email    = document.getElementById('signup-email').value.trim();
+  const password = document.getElementById('signup-password').value;
+  const btn      = document.getElementById('signup-btn');
+
+  if (!name || !email || !password) { showAuthError('signup', 'Please fill in all required fields'); return; }
+  if (password.length < 8) { showAuthError('signup', 'Password must be at least 8 characters'); return; }
+
+  btn.innerHTML = '<span class="spinner"></span> Creating account…'; btn.disabled = true;
+
+  const res = await fetch(`${API}/api/auth/signup`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ name, businessName: biz, email, password })
+  }).catch(() => null);
+
+  btn.innerHTML = 'Create Account & Start Trial →'; btn.disabled = false;
+
+  if (res && res.ok) {
+    const data = await res.json();
+    setSession(data.token, data.user);
+    toast('Welcome to ReviewSpark! Your 7-day trial has started. 🎉');
+  } else {
+    const msg = res ? (await res.json()).error : 'Network error';
+    showAuthError('signup', msg || 'Signup failed');
+  }
+}
+
+function showAuthError(form, msg) {
+  const el = document.getElementById(`${form}-error`);
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+function setSession(token, user) {
+  authToken   = token;
+  currentUser = user;
+  localStorage.setItem('rs_token', token);
+  localStorage.setItem('rs_user',  JSON.stringify(user));
+  document.getElementById('auth-overlay').classList.add('hidden');
+  renderUserMenu();
+  renderPlanBadge();
+  loadStats();
+}
+
+function doLogout() {
+  authToken   = null;
+  currentUser = null;
+  localStorage.removeItem('rs_token');
+  localStorage.removeItem('rs_user');
+  document.getElementById('auth-overlay').classList.remove('hidden');
+}
+
+function renderUserMenu() {
+  if (!currentUser) return;
+  const initials = currentUser.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('user-avatar').textContent       = initials;
+  document.getElementById('user-display-name').textContent = currentUser.name;
+  document.getElementById('user-display-role').textContent = currentUser.role === 'admin' ? '👑 Admin' : '👤 Staff';
+}
+
+function renderPlanBadge() {
+  if (!currentUser) return;
+  const plan = currentUser.plan || 'trial';
+  const planNames = { trial: 'Free Trial', starter: 'Starter', growth: 'Growth', pro: 'Pro' };
+  document.getElementById('plan-name').textContent = planNames[plan] || 'Free Trial';
+
+  if (plan === 'trial') {
+    const trialStart = currentUser.trialStart ? new Date(currentUser.trialStart) : new Date();
+    const daysLeft   = Math.max(0, 7 - Math.floor((Date.now() - trialStart) / 86400000));
+    document.getElementById('plan-days').textContent = `${daysLeft}d left`;
+    document.getElementById('trial-days-billing').textContent = `${daysLeft} days`;
+    document.getElementById('trial-warning').style.display = 'block';
+  } else {
+    document.getElementById('plan-days').textContent = '';
+    document.getElementById('trial-warning').style.display = 'none';
+  }
+}
+
+async function startFreeTrial() {
+  // Redirect to Stripe checkout for trial
+  const res = await fetch(`${API}/api/stripe/create-checkout-session`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ plan: 'growth', trial: true })
+  }).catch(() => null);
+
+  if (res && res.ok) {
+    const { url } = await res.json();
+    window.location.href = url;
+  } else {
+    // Fallback: show signup form
+    switchAuthTab('signup');
+    toast('Fill in your details to start your free trial!');
+  }
+}
+
+async function startCheckout(plan) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API}/api/stripe/create-checkout-session`, {
+    method: 'POST', headers,
+    body: JSON.stringify({ plan, trial: !currentUser || currentUser.plan === 'trial' })
+  }).catch(() => null);
+
+  if (res && res.ok) {
+    const { url } = await res.json();
+    window.location.href = url;
+  } else {
+    toast('Could not start checkout — please try again', 'error');
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════════════════════════════════
+const NAV_PAGES = ['dashboard','send','customers','analytics','automations','team','billing','settings'];
+
+function goto(name) {
+  // Role guard: staff can't access analytics, team, billing
+  if (currentUser && currentUser.role === 'staff' && ['analytics','team','billing'].includes(name)) {
+    toast('Admin access required for this page', 'error'); return;
   }
 
-  // ── Toast ───────────────────────────────────────────────────────────────────
-  function toast(msg, type='success') {
-    const t = document.getElementById('toast');
-    t.textContent = msg; t.className = `toast show ${type}`;
-    setTimeout(() => t.className = 'toast', 2800);
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const idx = NAV_PAGES.indexOf(name);
+  if (idx >= 0) document.querySelectorAll('.nav-item')[idx].classList.add('active');
+
+  if (name === 'dashboard')   loadStats();
+  if (name === 'customers')   loadCustomers();
+  if (name === 'settings')    populateSettings();
+  if (name === 'analytics')   loadAnalytics();
+  if (name === 'team')        loadTeam();
+  if (name === 'billing')     renderPlanBadge();
+  if (name === 'automations') renderWebhookUrl();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════════════════════════════════════════
+function toast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast show ${type}`;
+  setTimeout(() => t.className = 'toast', 2800);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// MODALS
+// ════════════════════════════════════════════════════════════════════════════
+function openModal(id)  { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+// ════════════════════════════════════════════════════════════════════════════
+// TWILIO CONFIG
+// ════════════════════════════════════════════════════════════════════════════
+function markDirty() {
+  document.getElementById('tw-badge').className = 'conn-badge disconnected';
+  document.getElementById('tw-badge').innerHTML = '<div class="dot red"></div><span>Unsaved</span>';
+}
+
+function populateSettings() {
+  if (twilioConfig.sid)      document.getElementById('tw-sid').value      = twilioConfig.sid;
+  if (twilioConfig.from)     document.getElementById('tw-from').value     = twilioConfig.from;
+  if (twilioConfig.glink)    document.getElementById('tw-glink').value    = twilioConfig.glink;
+  if (twilioConfig.biz)      document.getElementById('tw-biz').value      = twilioConfig.biz;
+  if (twilioConfig.template) document.getElementById('tw-template').value = twilioConfig.template;
+  if (twilioConfig.connected) updateBadge(true);
+  const oaKey = localStorage.getItem('rs_openai_key');
+  if (oaKey) document.getElementById('openai-key').value = oaKey;
+}
+
+function updateBadge(ok) {
+  const b = document.getElementById('tw-badge');
+  b.className = `conn-badge ${ok ? 'connected' : 'disconnected'}`;
+  b.innerHTML = `<div class="dot ${ok?'green':'red'}"></div><span>${ok?'Connected':'Not connected'}</span>`;
+}
+
+function saveOpenAIKey() {
+  const key = document.getElementById('openai-key').value.trim();
+  localStorage.setItem('rs_openai_key', key);
+}
+
+async function saveTwilio() {
+  const sid      = document.getElementById('tw-sid').value.trim();
+  const token    = document.getElementById('tw-token').value.trim();
+  const from     = document.getElementById('tw-from').value.trim();
+  const glink    = document.getElementById('tw-glink').value.trim();
+  const biz      = document.getElementById('tw-biz').value.trim();
+  const template = document.getElementById('tw-template').value.trim();
+
+  if (!sid || !token || !from) { toast('Fill in SID, Auth Token, and From number', 'error'); return; }
+
+  const btn = document.getElementById('tw-save-btn');
+  btn.innerHTML = '<span class="spinner"></span> Testing…'; btn.disabled = true;
+
+  const res = await fetch(`${API}/api/twilio/test`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ accountSid: sid, authToken: token, fromNumber: from })
+  }).catch(() => null);
+
+  btn.innerHTML = 'Test & save connection'; btn.disabled = false;
+
+  if (res && res.ok) {
+    const data = await res.json();
+    twilioConfig = { sid, token, from, glink, biz, template, connected: true, accountName: data.accountName };
+    localStorage.setItem('rs_twilio', JSON.stringify(twilioConfig));
+    updateBadge(true);
+    document.getElementById('tw-result').innerHTML = `<span style="color:var(--brand)">✓ Connected as <strong>${data.accountName}</strong></span>`;
+    toast('Twilio connected! You\'re ready to send SMS.');
+  } else {
+    updateBadge(false);
+    const err = res ? (await res.json()).error : 'Network error';
+    document.getElementById('tw-result').innerHTML = `<span style="color:var(--red)">✗ ${err}</span>`;
+    toast('Connection failed — check your credentials', 'error');
   }
+}
 
-  // ── Twilio config ───────────────────────────────────────────────────────────
-  function markDirty() {
-    document.getElementById('tw-badge').className    = 'conn-badge disconnected';
-    document.getElementById('tw-badge').innerHTML    = '<div class="dot red"></div><span>Unsaved</span>';
+// ════════════════════════════════════════════════════════════════════════════
+// SMS SEND + AI OPTIMIZER
+// ════════════════════════════════════════════════════════════════════════════
+function livePreview() {
+  const name     = document.getElementById('s-name').value || 'Maria';
+  const custom   = document.getElementById('s-custom').value;
+  const biz      = twilioConfig.biz || 'our business';
+  const template = twilioConfig.template || `Hi {name}! 👋 Thanks for choosing {business}. Your feedback means the world to us. Leave us a quick review ⭐ {reviewLink}`;
+  const link     = 'yoursite.com/review/abc123';
+  const msg = custom || template.replace('{name}', name).replace('{business}', biz).replace('{reviewLink}', link);
+  document.getElementById('preview-bubble').textContent = msg;
+}
+
+async function sendSMS() {
+  const name   = document.getElementById('s-name').value.trim();
+  const phone  = document.getElementById('s-phone').value.trim();
+  const custom = document.getElementById('s-custom').value.trim();
+
+  if (!name || !phone) { toast('Enter customer name and phone', 'error'); return; }
+  if (!twilioConfig.connected) { toast('Connect Twilio first in Settings', 'error'); goto('settings'); return; }
+
+  const btn = document.getElementById('send-btn');
+  btn.innerHTML = '<span class="spinner"></span> Sending…'; btn.disabled = true;
+
+  const headers = { 'Content-Type': 'application/json' };
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API}/api/send-sms`, {
+    method: 'POST', headers,
+    body: JSON.stringify({
+      customerName: name, customerPhone: phone,
+      businessName: twilioConfig.biz, reviewLink: twilioConfig.glink,
+      accountSid: twilioConfig.sid, authToken: twilioConfig.token, fromNumber: twilioConfig.from,
+      customMessage: custom || null,
+    })
+  }).catch(() => null);
+
+  btn.innerHTML = 'Send via Twilio →'; btn.disabled = false;
+
+  if (res && res.ok) {
+    toast(`SMS sent to ${name}! ✓`);
+    document.getElementById('s-name').value   = '';
+    document.getElementById('s-phone').value  = '';
+    document.getElementById('s-custom').value = '';
+    livePreview();
+  } else {
+    const err = res ? (await res.json()).error : 'Network error';
+    toast(err || 'Failed to send', 'error');
   }
+}
 
-  function populateSettings() {
-    if (twilioConfig.sid)      document.getElementById('tw-sid').value      = twilioConfig.sid;
-    if (twilioConfig.from)     document.getElementById('tw-from').value     = twilioConfig.from;
-    if (twilioConfig.glink)    document.getElementById('tw-glink').value    = twilioConfig.glink;
-    if (twilioConfig.biz)      document.getElementById('tw-biz').value      = twilioConfig.biz;
-    if (twilioConfig.template) document.getElementById('tw-template').value = twilioConfig.template;
-    if (twilioConfig.connected) updateBadge(true);
+function openAIOptimizer() {
+  const panel = document.getElementById('ai-panel');
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+}
+
+async function runAIOptimize() {
+  const message = document.getElementById('s-custom').value.trim() ||
+    (twilioConfig.template || 'Hi {name}! Thanks for choosing {business}. Leave us a review! {reviewLink}');
+  const openaiKey = localStorage.getItem('rs_openai_key') || '';
+
+  document.getElementById('ai-variations').innerHTML = '';
+  document.getElementById('ai-loading').style.display = 'block';
+
+  const headers = { 'Content-Type': 'application/json' };
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API}/api/ai/optimize-message`, {
+    method: 'POST', headers,
+    body: JSON.stringify({ message, openaiKey })
+  }).catch(() => null);
+
+  document.getElementById('ai-loading').style.display = 'none';
+
+  if (res && res.ok) {
+    const { variations } = await res.json();
+    document.getElementById('ai-variations').innerHTML = variations.map((v, i) => `
+      <div class="ai-variation" onclick="selectAIVariation(this, '${v.text.replace(/'/g,"\\'")}')">
+        <div class="ai-variation-label">${v.tone}</div>
+        <div class="ai-variation-text">${v.text}</div>
+      </div>
+    `).join('');
+  } else {
+    document.getElementById('ai-variations').innerHTML = '<p style="font-size:13px;color:var(--red);">Could not generate variations. Check your OpenAI key in Settings.</p>';
   }
+}
 
-  function updateBadge(ok) {
-    const b = document.getElementById('tw-badge');
-    b.className = `conn-badge ${ok ? 'connected' : 'disconnected'}`;
-    b.innerHTML = `<div class="dot ${ok?'green':'red'}"></div><span>${ok?'Connected':'Not connected'}</span>`;
+function selectAIVariation(el, text) {
+  document.querySelectorAll('.ai-variation').forEach(v => v.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('s-custom').value = text;
+  livePreview();
+  toast('Message applied! ✓');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// DASHBOARD STATS
+// ════════════════════════════════════════════════════════════════════════════
+async function loadStats() {
+  const headers = {};
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+  const res = await fetch(`${API}/api/stats`, { headers }).catch(() => null);
+  if (!res || !res.ok) return;
+  const d = await res.json();
+
+  document.getElementById('s-sent').textContent   = d.sent;
+  document.getElementById('s-open').textContent   = d.openRate + '%';
+  document.getElementById('s-rev').textContent    = d.reviewed;
+  document.getElementById('s-conv').textContent   = d.convRate + '% conversion';
+  document.getElementById('s-rating').textContent = d.avgRating ? d.avgRating + '★' : '—';
+
+  document.getElementById('f-sent').textContent = d.sent;
+  document.getElementById('f-open').textContent = `${d.opened} (${d.openRate}%)`;
+  document.getElementById('f-rev').textContent  = `${d.reviewed} (${d.convRate}%)`;
+  document.getElementById('fb-open').style.width = d.openRate + '%';
+  document.getElementById('fb-rev').style.width  = d.convRate + '%';
+
+  // Recent activity
+  const recentEl = document.getElementById('recent-list');
+  if (d.recent && d.recent.length) {
+    recentEl.innerHTML = d.recent.map(r => `
+      <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);">
+        <div style="font-size:18px;">${r.status==='reviewed'?'⭐':r.status==='opened'?'👀':'📱'}</div>
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:500;">${r.name}</div>
+          <div style="font-size:12px;color:var(--muted);">${r.status} · ${new Date(r.time).toLocaleString()}</div>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    recentEl.innerHTML = '<div style="font-size:13px;color:var(--muted);">No activity yet. Send your first SMS!</div>';
   }
+}
 
-  async function saveTwilio() {
-    const sid      = document.getElementById('tw-sid').value.trim();
-    const token    = document.getElementById('tw-token').value.trim();
-    const from     = document.getElementById('tw-from').value.trim();
-    const glink    = document.getElementById('tw-glink').value.trim();
-    const biz      = document.getElementById('tw-biz').value.trim();
-    const template = document.getElementById('tw-template').value.trim();
+// ════════════════════════════════════════════════════════════════════════════
+// ANALYTICS
+// ════════════════════════════════════════════════════════════════════════════
+async function loadAnalytics() {
+  const headers = {};
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+  const res = await fetch(`${API}/api/stats`, { headers }).catch(() => null);
+  if (!res || !res.ok) return;
+  const d = await res.json();
 
-    if (!sid || !token || !from) { toast('Fill in SID, Auth Token, and From number', 'error'); return; }
+  document.getElementById('an-conv').textContent = d.convRate + '%';
+  document.getElementById('an-ctr').textContent  = d.openRate + '%';
+  document.getElementById('an-f1').textContent   = d.sent;
+  document.getElementById('an-f2').textContent   = d.opened;
+  document.getElementById('an-f3').textContent   = d.opened;  // clicks ≈ opens for now
+  document.getElementById('an-f4').textContent   = d.reviewed;
 
-    const btn = document.getElementById('tw-save-btn');
-    btn.innerHTML = '<span class="spinner"></span> Testing...'; btn.disabled = true;
+  // Revenue impact: avg review worth ~$50 in new business
+  const revImpact = d.reviewed * 50;
+  document.getElementById('an-rev').textContent  = revImpact > 0 ? `${revImpact.toLocaleString()}` : '—';
+  document.getElementById('an-tmpl').textContent = d.convRate > 0 ? d.convRate + '%' : '—';
 
-    const res = await fetch(`${API}/api/twilio/test`, {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ accountSid: sid, authToken: token, fromNumber: from })
-    }).catch(() => null);
+  // Weekly chart (mock data seeded from real totals)
+  const weeklyData = generateWeeklyData(d.reviewed);
+  renderWeeklyChart(weeklyData);
 
-    btn.innerHTML = 'Test & save connection'; btn.disabled = false;
+  // Ratings chart
+  const ratingsData = d.ratingDist || [0,0,0,0,0];
+  renderRatingsChart(ratingsData);
+}
 
-    if (res && res.ok) {
-      const data = await res.json();
-      twilioConfig = { sid, token, from, glink, biz, template, connected: true, accountName: data.accountName };
-      localStorage.setItem('rs_twilio', JSON.stringify(twilioConfig));
-      updateBadge(true);
-      document.getElementById('tw-result').innerHTML = `<span style="color:var(--brand)">✓ Connected as <strong>${data.accountName}</strong></span>`;
-      toast('Twilio connected! You\'re ready to send SMS.');
-    } else {
-      updateBadge(false);
-      const err = res ? (await res.json()).error : 'Network error';
-      document.getElementById('tw-result').innerHTML = `<span style="color:var(--red)">✗ ${err}</span>`;
-      toast('Connection failed — check your credentials', 'error');
+function generateWeeklyData(total) {
+  // Distribute total reviews across 8 weeks with some variance
+  const weeks = [];
+  let remaining = total;
+  for (let i = 7; i >= 0; i--) {
+    const share = i === 0 ? remaining : Math.floor(Math.random() * Math.min(remaining, Math.ceil(total / 6)));
+    weeks.unshift(share);
+    remaining -= share;
+    if (remaining <= 0) { for (let j = 0; j < i; j++) weeks.unshift(0); break; }
+  }
+  return weeks.slice(0, 8);
+}
+
+function renderWeeklyChart(data) {
+  const ctx = document.getElementById('chart-weekly').getContext('2d');
+  if (weeklyChart) weeklyChart.destroy();
+  const labels = Array.from({length:8}, (_,i) => {
+    const d = new Date(); d.setDate(d.getDate() - (7-i)*7);
+    return d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+  });
+  weeklyChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Reviews',
+        data,
+        backgroundColor: 'rgba(46,158,107,0.7)',
+        borderColor: '#1a6b47',
+        borderWidth: 1,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
     }
-  }
+  });
+}
 
-  // ── SMS Send ─────────────────────────────────────────────────────────────────
-  function livePreview() {
-    const name     = document.getElementById('s-name').value || 'Maria';
-    const custom   = document.getElementById('s-custom').value;
-    const biz      = twilioConfig.biz || 'our business';
-    const template = twilioConfig.template || `Hi {name}! 👋 Thanks for choosing {business}. Your feedback means the world to us. Leave us a quick review ⭐ {reviewLink}`;
-    const link     = 'yoursite.com/review/abc123';
-    const msg = custom || template.replace('{name}', name).replace('{business}', biz).replace('{reviewLink}', link);
-    document.getElementById('preview-bubble').textContent = msg;
-  }
-
-  async function sendSMS() {
-    const name  = document.getElementById('s-name').value.trim();
-    const phone = document.getElementById('s-phone').value.trim();
-    const custom= document.getElementById('s-custom').value.trim();
-
-    if (!name || !phone) { toast('Enter customer name and phone', 'error'); return; }
-    if (!twilioConfig.connected) { toast('Connect Twilio first in Settings', 'error'); goto('settings'); return; }
-
-    const btn = document.getElementById('send-btn');
-    btn.innerHTML = '<span class="spinner"></span> Sending...'; btn.disabled = true;
-
-    const res = await fetch(`${API}/api/send-sms`, {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({
-        customerName: name, customerPhone: phone,
-        businessName: twilioConfig.biz, reviewLink: twilioConfig.glink,
-        accountSid: twilioConfig.sid, authToken: twilioConfig.token, fromNumber: twilioConfig.from,
-        customMessage: custom || null,
-      })
-    }).catch(() => null);
-
-    btn.innerHTML = 'Send via Twilio →'; btn.disabled = false;
-
-    if (res && res.ok) {
-      toast(`SMS sent to ${name}! ✓`);
-      document.getElementById('s-name').value   = '';
-      document.getElementById('s-phone').value  = '';
-      document.getElementById('s-custom').value = '';
-      livePreview();
-    } else {
-      const err = res ? (await res.json()).error : 'Network error';
-      toast(err || 'Failed to send', 'error');
+function renderRatingsChart(dist) {
+  const ctx = document.getElementById('chart-ratings').getContext('2d');
+  if (ratingsChart) ratingsChart.destroy();
+  ratingsChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['1★','2★','3★','4★','5★'],
+      datasets: [{
+        data: dist,
+        backgroundColor: ['#ef4444','#f97316','#eab308','#22c55e','#1a6b47'],
+        borderWidth: 2, borderColor: '#fff',
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { font: { size: 11 } } } }
     }
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// CUSTOMERS
+// ════════════════════════════════════════════════════════════════════════════
+async function loadCustomers() {
+  const headers = {};
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+  const res = await fetch(`${API}/api/customers`, { headers }).catch(() => null);
+  if (!res || !res.ok) return;
+  const list = await res.json();
+  const tbody = document.getElementById('cust-body');
+
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px;">No customers yet — send your first SMS!</td></tr>';
+    return;
   }
 
-  // ── Dashboard stats ──────────────────────────────────────────────────────────
-  async function loadStats() {
-    const res = await fetch(`${API}/api/stats`).catch(() => null);
-    if (!res || !res.ok) return;
-    const d = await res.json();
+  tbody.innerHTML = list.map(c => {
+    const initials  = c.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    const pillMap   = { sent:'pill-sent', opened:'pill-opened', reviewed:'pill-reviewed', pending:'pill-pending' };
+    const pill      = pillMap[c.status] || 'pill-pending';
+    const sent      = c.sentAt    ? new Date(c.sentAt).toLocaleDateString()    : '—';
+    const stars     = c.rating    ? '★'.repeat(c.rating) + '☆'.repeat(5-c.rating) : '—';
+    const requests  = c.requestCount || 1;
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar">${initials}</div><div><div style="font-weight:500">${c.name}</div></div></div></td>
+      <td style="color:var(--muted)">${c.phone}</td>
+      <td style="color:var(--muted)">${sent}</td>
+      <td style="text-align:center;">${requests}</td>
+      <td><span class="pill ${pill}">${c.status}</span></td>
+      <td style="color:var(--amber)">${stars}</td>
+      <td><input class="notes-input" placeholder="Add note…" value="${c.notes||''}" onblur="saveNote('${c.id}', this.value)" /></td>
+    </tr>`;
+  }).join('');
+}
 
-    document.getElementById('s-sent').textContent   = d.sent;
-    document.getElementById('s-open').textContent   = d.openRate + '%';
-    document.getElementById('s-rev').textContent    = d.reviewed;
-    document.getElementById('s-conv').textContent   = d.convRate + '% conversion';
-    document.getElementById('s-rating').textContent = d.avgRating ? d.avgRating + '★' : '—';
+async function saveNote(customerId, notes) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+  await fetch(`${API}/api/customers/${customerId}`, {
+    method: 'PATCH', headers,
+    body: JSON.stringify({ notes })
+  }).catch(() => null);
+}
 
-    document.getElementById('f-sent').textContent = d.sent;
-    document.getElementById('f-open').textContent = `${d.opened} (${d.openRate}%)`;
-    document.getElementById('f-rev').textContent  = `${d.reviewed} (${d.convRate}%)`;
-    document.getElementById('fb-open').style.width = d.openRate + '%';
-    document.getElementById('fb-rev').style.width  = d.convRate + '%';
+// ════════════════════════════════════════════════════════════════════════════
+// TEAM
+// ════════════════════════════════════════════════════════════════════════════
+async function loadTeam() {
+  const headers = {};
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+  const res = await fetch(`${API}/api/users`, { headers }).catch(() => null);
+  const tbody = document.getElementById('team-body');
+
+  if (!res || !res.ok) {
+    // Show current user at minimum
+    if (currentUser) {
+      tbody.innerHTML = renderTeamRow(currentUser);
+    }
+    return;
   }
 
-  // ── Customer list ────────────────────────────────────────────────────────────
-  async function loadCustomers() {
-    const res = await fetch(`${API}/api/customers`).catch(() => null);
-    if (!res || !res.ok) return;
-    const list = await res.json();
-    const tbody = document.getElementById('cust-body');
+  const list = await res.json();
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px;">No team members yet</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(renderTeamRow).join('');
+}
 
-    if (!list.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px;">No customers yet — send your first SMS!</td></tr>'; return; }
+function renderTeamRow(u) {
+  const initials = u.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  const joined   = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—';
+  const roleClass = u.role === 'admin' ? 'role-admin' : 'role-staff';
+  const roleLabel = u.role === 'admin' ? '👑 Admin' : '👤 Staff';
+  return `<tr>
+    <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar">${initials}</div><div style="font-weight:500">${u.name}</div></div></td>
+    <td style="color:var(--muted)">${u.email}</td>
+    <td><span class="role-pill ${roleClass}">${roleLabel}</span></td>
+    <td style="color:var(--muted)">${joined}</td>
+    <td><span class="pill-active">Active</span></td>
+  </tr>`;
+}
 
-    tbody.innerHTML = list.map(c => {
-      const initials = c.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
-      const pillMap  = { sent:'pill-sent', opened:'pill-opened', reviewed:'pill-reviewed', pending:'pill-pending' };
-      const pill     = pillMap[c.status] || 'pill-pending';
-      const sent     = c.sentAt     ? new Date(c.sentAt).toLocaleDateString()     : '—';
-      const opened   = c.openedAt   ? new Date(c.openedAt).toLocaleTimeString()  : '—';
-      const stars    = c.rating     ? '★'.repeat(c.rating) + '☆'.repeat(5-c.rating) : '—';
-      return `<tr>
-        <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar">${initials}</div><div><div style="font-weight:500">${c.name}</div></div></div></td>
-        <td style="color:var(--muted)">${c.phone}</td>
-        <td style="color:var(--muted)">${sent}</td>
-        <td style="color:var(--muted)">${opened}</td>
-        <td><span class="pill ${pill}">${c.status}</span></td>
-        <td style="color:var(--amber)">${stars}</td>
-      </tr>`;
-    }).join('');
+async function sendInvite() {
+  const name  = document.getElementById('invite-name').value.trim();
+  const email = document.getElementById('invite-email').value.trim();
+  const role  = document.getElementById('invite-role').value;
+  const resEl = document.getElementById('invite-result');
+
+  if (!name || !email) { resEl.innerHTML = '<span style="color:var(--red)">Fill in name and email</span>'; return; }
+
+  const headers = { 'Content-Type': 'application/json' };
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API}/api/users/invite`, {
+    method: 'POST', headers,
+    body: JSON.stringify({ name, email, role })
+  }).catch(() => null);
+
+  if (res && res.ok) {
+    resEl.innerHTML = `<span style="color:var(--brand)">✓ Invite sent to ${email}</span>`;
+    toast(`Invite sent to ${name}!`);
+    setTimeout(() => { closeModal('invite-modal'); loadTeam(); }, 1500);
+  } else {
+    const msg = res ? (await res.json()).error : 'Network error';
+    resEl.innerHTML = `<span style="color:var(--red)">${msg}</span>`;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// AUTOMATIONS
+// ════════════════════════════════════════════════════════════════════════════
+const automationState = JSON.parse(localStorage.getItem('rs_automations') || '{}');
+
+function toggleAutomation(type) {
+  automationState[type] = !automationState[type];
+  localStorage.setItem('rs_automations', JSON.stringify(automationState));
+
+  const toggle = document.getElementById(`auto-${type}-toggle`);
+  const status = document.getElementById(`auto-${type}-status`);
+  const active = automationState[type];
+
+  toggle.classList.toggle('on', active);
+  status.className = active ? 'pill-active' : 'pill-inactive';
+  status.textContent = active ? 'Active' : 'Inactive';
+
+  // Persist to backend
+  const headers = { 'Content-Type': 'application/json' };
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+  fetch(`${API}/api/automations`, {
+    method: 'POST', headers,
+    body: JSON.stringify({ type, active })
+  }).catch(() => null);
+
+  toast(active ? `${type} automation enabled ✓` : `${type} automation disabled`);
+}
+
+function renderWebhookUrl() {
+  const base = window.location.origin;
+  const id   = currentUser ? currentUser.id : 'YOUR_ID';
+  document.getElementById('webhook-url').textContent = `${base}/api/webhook/automation/${id}`;
+
+  // Restore toggle states
+  ['appt','order','invoice'].forEach(type => {
+    const active = !!automationState[type];
+    document.getElementById(`auto-${type}-toggle`).classList.toggle('on', active);
+    const status = document.getElementById(`auto-${type}-status`);
+    status.className = active ? 'pill-active' : 'pill-inactive';
+    status.textContent = active ? 'Active' : 'Inactive';
+  });
+}
+
+function copyWebhook() {
+  const url = document.getElementById('webhook-url').textContent;
+  navigator.clipboard.writeText(url).then(() => toast('Webhook URL copied! ✓'));
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════════════════════
+(function init() {
+  // Restore session
+  if (currentUser && authToken) {
+    document.getElementById('auth-overlay').classList.add('hidden');
+    renderUserMenu();
+    renderPlanBadge();
   }
 
-  // ── Init ─────────────────────────────────────────────────────────────────────
   populateSettings();
   updateBadge(!!twilioConfig.connected);
   loadStats();
 
-  // Trial countdown
-  const start = localStorage.getItem('rs_trial_start') || (() => { const d = Date.now(); localStorage.setItem('rs_trial_start', d); return d; })();
-  const daysLeft = Math.max(0, 14 - Math.floor((Date.now() - start) / 86400000));
-  document.getElementById('trial-days').textContent = `${daysLeft} day${daysLeft !== 1 ? 's' : ''} remaining`;
-
-  // Poll stats every 30s if on dashboard
-  setInterval(() => { if (document.getElementById('page-dashboard').classList.contains('active')) loadStats(); }, 30000);
+  // Poll stats every 30s on dashboard
+  setInterval(() => {
+    if (document.getElementById('page-dashboard').classList.contains('active')) loadStats();
+  }, 30000);
+})();
 </script>
 </body>
 </html>
